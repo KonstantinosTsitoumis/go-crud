@@ -1,0 +1,52 @@
+package user_test
+
+import (
+	"go-crud/internal/database"
+	"go-crud/internal/domain/user"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestInMemoryDBUserRepository_GetByEmail(t *testing.T) {
+	t.Run("should return user when email exists in database", func(t *testing.T) {
+		// Arrange
+		expectedUser := database.IMUserModel{
+			Id:       uuid.New(),
+			Email:    "test@example.com",
+			Password: "secret",
+		}
+		db := &database.IMDatabase{
+			UserStorage: database.UserStorage{
+				expectedUser.Id: expectedUser,
+			},
+		}
+		repo := user.NewInMemoryDBUserRepository(db)
+
+		// Act
+		result, err := repo.GetByEmail("test@example.com")
+
+		// Assert
+		assert.NoError(t, err)
+		assert.NotNil(t, result)
+		assert.Equal(t, expectedUser.Id, result.Id)
+		assert.Equal(t, expectedUser.Email, result.Email)
+		assert.Equal(t, expectedUser.Password, result.Password)
+	})
+
+	t.Run("should return error when email does not exist in database", func(t *testing.T) {
+		// Arrange
+		db := &database.IMDatabase{
+			UserStorage: database.UserStorage{},
+		}
+		repo := user.NewInMemoryDBUserRepository(db)
+
+		// Act
+		result, err := repo.GetByEmail("notfound@example.com")
+
+		// Assert
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, user.ErrUserNotFound)
+	})
+}
